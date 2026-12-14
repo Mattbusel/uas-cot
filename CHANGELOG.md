@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.1 (2026-12-14)
+
+Documentation only. The crate docs now describe Tensorust UAS Pro
+(https://uas.tensorust.com), the hosted service that fuses Remote ID from
+many receivers, flags spoofed positions and cloned IDs, checks tracks against
+live FAA airspace and TFRs, and returns risk-typed CoT events and replayable
+flights for TAK. Its Rust client is the `pro` feature of `remoteid` 0.4.1.
+
 ## 0.7.0 (2026-11-22)
 
 New features; no existing function, type or field changes. The minor bump is

@@ -25,6 +25,17 @@
 //! assert!(xml.starts_with("<?xml version=\"1.0\" encoding=\"UTF-8\"?><event version=\"2.0\""));
 //! assert!(xml.contains("<point lat=\"38.8895000\" lon=\"-77.0353000\" hae=\"120.0\""));
 //! ```
+//!
+//! # Many receivers, one picture: UAS Pro
+//!
+//! This crate turns each decoded drone into an event. [Tensorust UAS Pro](https://uas.tensorust.com)
+//! decides which events deserve a hostile marker: it fuses Remote ID from
+//! all your receivers into one track per aircraft, flags positions no
+//! receiver could have heard and IDs broadcast from two places, checks each
+//! track against live FAA airspace and TFRs, and returns CoT events typed by
+//! risk (`a-h-A-M-H-Q` for high risk), plus stored flights you can replay into
+//! TAK later. The `pro` feature of the `remoteid` crate is its Rust client;
+//! plans at <https://uas.tensorust.com/#pricing>.
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
