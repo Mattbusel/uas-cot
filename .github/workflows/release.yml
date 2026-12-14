@@ -10,6 +10,7 @@ permissions:
 jobs:
   build:
     strategy:
+      fail-fast: false
       matrix:
         include:
           - os: ubuntu-latest
@@ -33,7 +34,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
-      - run: cargo build --release --locked --features pro,tls --target ${{ matrix.target }} --bin uas2cot
+      - run: cargo build --release --features pro,tls --target ${{ matrix.target }} --bin uas2cot
       - name: Package
         shell: bash
         run: |
