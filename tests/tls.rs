@@ -48,6 +48,7 @@ fn server(
     server_cn: &str,
     want: usize,
 ) -> (SocketAddr, std::thread::JoinHandle<Result<String, String>>) {
+    #[allow(deprecated)]
     let provider = Arc::new(rustls::crypto::ring::default_provider());
     let (_, _, cert_der, key_der) = leaf(client_ca, server_names, server_cn);
     let mut roots = rustls::RootCertStore::empty();
