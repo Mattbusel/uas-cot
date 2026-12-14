@@ -472,7 +472,7 @@ mod pro {
         serde_json::from_str(&s).map_err(|e| io::Error::new(io::ErrorKind::Other, e))
     }
 
-    pub fn run_capture(a: &mut Args) -> io::Result<usize> {
+    pub(super) fn run_capture(a: &mut Args) -> io::Result<usize> {
         let bytes = std::fs::read(&a.input)?;
         let mut url = format!(
             "{}/api/v1/rid/analyze?include=cot&receiver={}",
@@ -499,7 +499,7 @@ mod pro {
         Ok(n)
     }
 
-    pub fn run_feed(a: &mut Args) -> io::Result<usize> {
+    pub(super) fn run_feed(a: &mut Args) -> io::Result<usize> {
         let every: u64 = a.input.parse().map_err(|_| {
             io::Error::new(io::ErrorKind::Other, "pro-feed <seconds>: 0 polls once")
         })?;
@@ -543,13 +543,13 @@ mod pro {
 mod pro {
     use super::Args;
     use std::io;
-    pub fn run_capture(_: &mut Args) -> io::Result<usize> {
+    pub(super) fn run_capture(_: &mut Args) -> io::Result<usize> {
         Err(io::Error::new(
             io::ErrorKind::Other,
             "built without UAS Pro; cargo install uas-cot --features pro",
         ))
     }
-    pub fn run_feed(a: &mut Args) -> io::Result<usize> {
+    pub(super) fn run_feed(a: &mut Args) -> io::Result<usize> {
         run_capture(a)
     }
 }

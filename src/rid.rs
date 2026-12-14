@@ -681,7 +681,7 @@ fn camera_spi(
 ///
 /// `camera` is the ground point the aircraft's camera is on, typically the
 /// frame center of a correlated MISB ST 0601 video feed (`uas_cot::fmv` and
-/// the [`misb`](crate::misb) crate decode it). A Remote ID broadcast does not
+/// the [`misb`] crate decode it). A Remote ID broadcast does not
 /// carry camera data and the video does not carry the Remote ID serial, so
 /// pairing a feed to this aircraft is the caller's decision, not something
 /// this function guesses. Pass `None` when there is no correlated feed.

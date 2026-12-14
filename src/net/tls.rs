@@ -20,6 +20,10 @@ fn invalid(msg: impl std::fmt::Display) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, msg.to_string())
 }
 
+// ring keeps the build free of a C toolchain (aws-lc-rs needs cmake);
+// rustls marks it deprecated only because it lacks post-quantum key exchange,
+// which TAK Server does not offer.
+#[allow(deprecated)]
 fn provider() -> Arc<CryptoProvider> {
     Arc::new(rustls::crypto::ring::default_provider())
 }
