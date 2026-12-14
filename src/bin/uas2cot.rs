@@ -101,6 +101,10 @@ fn usage() -> ! {
 fn parse_args() -> io::Result<Args> {
     let mut it = std::env::args().skip(1);
     let mode = it.next().unwrap_or_else(|| usage());
+    if mode == "--version" || mode == "-V" {
+        println!("uas2cot {}", env!("CARGO_PKG_VERSION"));
+        std::process::exit(0);
+    }
     let input = it.next().unwrap_or_else(|| usage());
     let mut a = Args {
         mode,

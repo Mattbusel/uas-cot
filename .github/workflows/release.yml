@@ -1,6 +1,7 @@
 name: Release
-# Tag vX.Y.Z: builds uas2cot (features pro, tls) for Linux, Windows and macOS
-# and attaches the binaries to the GitHub release. The crate is published
+# Tag vX.Y.Z: builds uas2cot and mavlinkm-check (features pro, tls, mavlink-m)
+# for Linux, Windows and macOS and attaches them, with SHA256SUMS.txt, to the
+# GitHub release (the archives cargo binstall, Homebrew, Scoop and winget use). The crate is published
 # with cargo publish.
 on:
   push:
@@ -15,31 +16,31 @@ jobs:
         include:
           - os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
-            exe: uas2cot
+            ext: ""
           - os: ubuntu-24.04-arm
             target: aarch64-unknown-linux-gnu
-            exe: uas2cot
+            ext: ""
           - os: windows-latest
             target: x86_64-pc-windows-msvc
-            exe: uas2cot.exe
+            ext: .exe
           - os: macos-latest
             target: aarch64-apple-darwin
-            exe: uas2cot
+            ext: ""
           - os: macos-latest
             target: x86_64-apple-darwin
-            exe: uas2cot
+            ext: ""
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
-      - run: cargo build --release --features pro,tls --target ${{ matrix.target }} --bin uas2cot
+      - run: cargo build --release --features pro,tls,mavlink-m --target ${{ matrix.target }} --bin uas2cot --bin mavlinkm-check
       - name: Package
         shell: bash
         run: |
           mkdir dist
-          cp target/${{ matrix.target }}/release/${{ matrix.exe }} dist/
+          cp target/${{ matrix.target }}/release/uas2cot${{ matrix.ext }} target/${{ matrix.target }}/release/mavlinkm-check${{ matrix.ext }} dist/
           cp LICENSE-MIT LICENSE-APACHE dist/
           cd dist
           if [ "${{ runner.os }}" = "Windows" ]; then 7z a ../uas2cot-${{ github.ref_name }}-${{ matrix.target }}.zip . ; else tar czf ../uas2cot-${{ github.ref_name }}-${{ matrix.target }}.tar.gz . ; fi
@@ -54,9 +55,12 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           merge-multiple: true
+      - run: sha256sum uas2cot-* > SHA256SUMS.txt && cat SHA256SUMS.txt
       - uses: softprops/action-gh-release@v2
         with:
-          files: uas2cot-*
+          files: |
+            uas2cot-*
+            SHA256SUMS.txt
           body: |
             `uas2cot` with UAS Pro and TAK Server TLS built in.
 

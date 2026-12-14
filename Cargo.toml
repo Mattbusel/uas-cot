@@ -1,6 +1,6 @@
 [package]
 name = "uas-cot"
-version = "0.8.0"
+version = "0.8.1"
 authors = ["Matt Busel <matt@busel.dev>"]
 edition = "2021"
 rust-version = "1.70"
@@ -12,7 +12,7 @@ documentation = "https://docs.rs/uas-cot"
 readme = "README.md"
 keywords = ["cot", "tak", "remote-id", "counter-uas", "mavlink"]
 categories = ["aerospace::drones", "aerospace::protocols", "command-line-utilities", "network-programming"]
-exclude = ["tests/data/*", "tests/schema/*", ".github", "tools", "docs/*.gif"]
+exclude = ["tests/data/*", "tests/schema/*", ".github", "tools", "docs/*.gif", "flake.nix", "flake.lock"]
 
 [features]
 default = ["remoteid", "misb", "cli"]
@@ -68,3 +68,13 @@ required-features = ["mavlink-m", "cli"]
 
 [package.metadata.docs.rs]
 all-features = true
+
+# `cargo binstall uas-cot` installs the release binaries (uas2cot and
+# mavlinkm-check, built with pro, tls and mavlink-m) instead of compiling.
+[package.metadata.binstall]
+pkg-url = "{ repo }/releases/download/v{ version }/uas2cot-v{ version }-{ target }{ archive-suffix }"
+bin-dir = "{ bin }{ binary-ext }"
+pkg-fmt = "tgz"
+
+[package.metadata.binstall.overrides.x86_64-pc-windows-msvc]
+pkg-fmt = "zip"

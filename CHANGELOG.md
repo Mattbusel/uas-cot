@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.8.1 (2026-12-14)
+
+Packaging only; the library is unchanged.
+
+* `uas2cot --version` (also `-V`).
+* Release archives now carry `mavlinkm-check` next to `uas2cot` (built with
+  `pro`, `tls` and `mavlink-m`) and a `SHA256SUMS.txt`.
+* New install routes: `cargo binstall uas-cot` (prebuilt binaries),
+  `brew install mattbusel/tap/uas2cot`, Scoop (`mattbusel/scoop-bucket`),
+  winget (`Mattbusel.Uas2cot`) and Nix (`nix run github:Mattbusel/uas-cot`,
+  FlakeHub `Mattbusel/uas-cot`).
+* `Cargo.lock` is committed (the Nix build uses it).
+
 ## 0.8.0 (2026-12-14)
 
 New: a TAK Server data feed for Tensorust UAS Pro. Additive; nothing
