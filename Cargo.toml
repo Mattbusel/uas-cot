@@ -7,7 +7,7 @@ rust-version = "1.70"
 description = "Your TAK map shows fake drones as real ones: open Remote ID receivers flagged 0 of 10 spoofed drones. uas-cot puts a trust verdict on Remote ID markers. Drone telemetry to Cursor on Target: Remote ID (remoteid spoof verdicts), MISB ST 0601 KLV (STANAG 4609), MAVLink and MAVLink-M friendly position reports to ATAK/WinTAK/TAK Server; targeting and engagement messages refused at compile time"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/Mattbusel/uas-cot"
-homepage = "https://github.com/Mattbusel/uas-cot"
+homepage = "https://uas.tensorust.com/?channel=uas-cot-crate&utm_source=uas-cot-crate"
 documentation = "https://docs.rs/uas-cot"
 readme = "README.md"
 keywords = ["cot", "tak", "remote-id", "counter-uas", "mavlink"]
