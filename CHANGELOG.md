@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.8.0 (2026-12-14)
+
+New: a TAK Server data feed for Tensorust UAS Pro. Additive; nothing
+changes without the new feature.
+
+* `uas2cot pro <capture>` (feature `pro`, key in `TUAS_KEY`) sends a Remote
+  ID capture to UAS Pro and forwards the risk-typed CoT it returns: hostile
+  (`a-h-A-M-H-Q`) for spoofed positions, cloned IDs and impossible motion,
+  unknown for suspicious, neutral otherwise, each with an operator marker.
+  `--receiver`, `--lat`, `--lon` place the receiver for the range check.
+* `uas2cot pro-feed <seconds>` polls UAS Pro and forwards CoT for flights
+  that are new or updated since the last poll (`--min-risk n`), to SA
+  multicast, a TAK Server TCP input or a TLS input. `0` polls once.
+* `UdpSender::send_xml`, `TcpSender::send_xml`, `TlsSender::send_xml`: send
+  a CoT document made elsewhere.
+* Release binaries of `uas2cot` with `pro` and `tls` for Linux (x86_64,
+  aarch64), Windows and macOS on GitHub releases.
+
 ## 0.7.1 (2026-12-14)
 
 Documentation only. The crate docs now describe Tensorust UAS Pro

@@ -1,0 +1,66 @@
+name: Release
+# Tag vX.Y.Z: builds uas2cot (features pro, tls) for Linux, Windows and macOS
+# and attaches the binaries to the GitHub release. The crate is published
+# with cargo publish.
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            exe: uas2cot
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            exe: uas2cot
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            exe: uas2cot.exe
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            exe: uas2cot
+          - os: macos-latest
+            target: x86_64-apple-darwin
+            exe: uas2cot
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - run: cargo build --release --locked --features pro,tls --target ${{ matrix.target }} --bin uas2cot
+      - name: Package
+        shell: bash
+        run: |
+          mkdir dist
+          cp target/${{ matrix.target }}/release/${{ matrix.exe }} dist/
+          cp LICENSE-MIT LICENSE-APACHE dist/
+          cd dist
+          if [ "${{ runner.os }}" = "Windows" ]; then 7z a ../uas2cot-${{ github.ref_name }}-${{ matrix.target }}.zip . ; else tar czf ../uas2cot-${{ github.ref_name }}-${{ matrix.target }}.tar.gz . ; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: uas2cot-${{ matrix.target }}
+          path: uas2cot-${{ github.ref_name }}-*
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: uas2cot-*
+          body: |
+            `uas2cot` with UAS Pro and TAK Server TLS built in.
+
+            Free, local: `uas2cot pcap capture.pcap --udp 239.2.3.1:6969` puts every Remote ID drone your receiver hears on ATAK / WinTAK / iTAK (SA multicast), or `--tcp takserver:8087` / `--tls takserver:8089 --ca ca.pem --cert user.pem --key user.key` into TAK Server.
+
+            UAS Pro (`TUAS_KEY`, https://uas.tensorust.com/#pricing):
+            * `uas2cot pro capture.pcap --receiver gate --lat 38.90 --lon -77.20 --tls takserver:8089 ...` sends the capture to UAS Pro and forwards risk-typed CoT: hostile (`a-h-A-M-H-Q`) for spoofed positions, cloned IDs and impossible motion, with airspace and TFR findings in the remarks.
+            * `uas2cot pro-feed 30 --min-risk 25 --tls takserver:8089 ...` is a TAK Server data feed: every 30 s it forwards CoT for new or updated flights from all your receivers.

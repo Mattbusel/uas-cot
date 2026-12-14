@@ -51,9 +51,13 @@ impl UdpSender {
 
     /// Sends one event.
     pub fn send(&self, event: &Event) -> io::Result<()> {
-        self.socket
-            .send_to(event.to_xml().as_bytes(), self.dest)
-            .map(|_| ())
+        self.send_xml(&event.to_xml())
+    }
+
+    /// Sends one CoT XML document made elsewhere (for example the
+    /// risk-typed events UAS Pro returns).
+    pub fn send_xml(&self, xml: &str) -> io::Result<()> {
+        self.socket.send_to(xml.as_bytes(), self.dest).map(|_| ())
     }
 }
 
@@ -80,6 +84,11 @@ impl TcpSender {
     /// Sends one event.
     pub fn send(&mut self, event: &Event) -> io::Result<()> {
         write_event(&mut self.stream, event)
+    }
+
+    /// Sends one CoT XML document made elsewhere.
+    pub fn send_xml(&mut self, xml: &str) -> io::Result<()> {
+        self.stream.write_all(xml.as_bytes())
     }
 }
 

@@ -1,6 +1,6 @@
 [package]
 name = "uas-cot"
-version = "0.7.1"
+version = "0.8.0"
 authors = ["Matt Busel <matt@busel.dev>"]
 edition = "2021"
 rust-version = "1.70"
@@ -31,6 +31,11 @@ mavlink-m = ["dep:roxmltree"]
 ## rustls and the ring provider: `net::TlsSender`, and `--tls` in uas2cot.
 ## Needs Rust 1.71.
 tls = ["dep:rustls"]
+## `uas2cot pro` and `uas2cot pro-feed`: Tensorust UAS Pro (multi-receiver
+## fusion, spoofing and ID-cloning detection, FAA airspace and TFR checks)
+## forwarded to TAK as risk-typed CoT. Needs a key in `TUAS_KEY`:
+## https://uas.tensorust.com/#pricing
+pro = ["cli", "dep:ureq", "dep:serde_json"]
 
 [dev-dependencies]
 mavlink-tlog = "0.1"
@@ -41,6 +46,8 @@ remoteid = { version = "0.3", optional = true }
 misb = { version = "0.1.1", optional = true }
 mavlink-tlog = { version = "0.1", optional = true }
 roxmltree = { version = "0.21", optional = true }
+ureq = { version = "2.12", default-features = false, features = ["tls"], optional = true }
+serde_json = { version = "1", optional = true }
 rustls = { version = "0.23.27", optional = true, default-features = false, features = ["ring", "std", "tls12"] }
 
 [[bin]]

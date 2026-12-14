@@ -56,6 +56,17 @@ impl Sink {
             Sink::Tls(t) => t.send(e),
         }
     }
+
+    #[cfg_attr(not(feature = "pro"), allow(dead_code))]
+    fn send_xml(&mut self, xml: &str) -> io::Result<()> {
+        match self {
+            Sink::Stdout(o) => writeln!(o.lock(), "{xml}"),
+            Sink::Udp(u) => u.send_xml(xml),
+            Sink::Tcp(t) => t.send_xml(xml),
+            #[cfg(feature = "tls")]
+            Sink::Tls(t) => t.send_xml(xml),
+        }
+    }
 }
 
 struct Args {
@@ -68,10 +79,22 @@ struct Args {
     realtime: bool,
     rules: rid::AffiliationRules,
     picture: bool,
+    #[cfg_attr(not(feature = "pro"), allow(dead_code))]
+    pro_receiver: Option<String>,
+    #[cfg_attr(not(feature = "pro"), allow(dead_code))]
+    pro_lat: Option<f64>,
+    #[cfg_attr(not(feature = "pro"), allow(dead_code))]
+    pro_lon: Option<f64>,
+    #[cfg_attr(not(feature = "pro"), allow(dead_code))]
+    pro_min_risk: u32,
 }
 
 fn usage() -> ! {
-    eprintln!("usage: uas2cot <klv|tlog|pcap|mavlink-udp> <input> [--udp addr | --tcp addr | --tls addr --ca f --cert f --key f [--tls-any-name]] [--uid uid] [--video url] [--affiliation c] [--friendly id]... [--spoofed-as c] [--suspicious-as c] [--picture] [--realtime]");
+    eprintln!("usage: uas2cot <klv|tlog|pcap|mavlink-udp|pro|pro-feed> <input> [--udp addr | --tcp addr | --tls addr --ca f --cert f --key f [--tls-any-name]] [--uid uid] [--video url] [--affiliation c] [--friendly id]... [--spoofed-as c] [--suspicious-as c] [--picture] [--realtime]");
+    eprintln!("  pro <capture>   (feature pro, TUAS_KEY) send the capture to UAS Pro and forward its risk-typed CoT;");
+    eprintln!("                  options --receiver id --lat deg --lon deg");
+    eprintln!("  pro-feed <secs> (feature pro, TUAS_KEY) poll UAS Pro every <secs> s (0 = once) and forward CoT for");
+    eprintln!("                  new or updated flights to the sink; option --min-risk n. Keys: https://uas.tensorust.com/#pricing");
     std::process::exit(2)
 }
 
@@ -89,6 +112,10 @@ fn parse_args() -> io::Result<Args> {
         realtime: false,
         rules: rid::AffiliationRules::default(),
         picture: false,
+        pro_receiver: None,
+        pro_lat: None,
+        pro_lon: None,
+        pro_min_risk: 0,
     };
     let mut tls_addr: Option<String> = None;
     let (mut ca, mut cert, mut key, mut any_name) = (None, None, None, false);
@@ -120,6 +147,10 @@ fn parse_args() -> io::Result<Args> {
             "--cert" => cert = Some(val()),
             "--key" => key = Some(val()),
             "--tls-any-name" => any_name = true,
+            "--receiver" => a.pro_receiver = Some(val()),
+            "--lat" => a.pro_lat = val().parse().ok(),
+            "--lon" => a.pro_lon = val().parse().ok(),
+            "--min-risk" => a.pro_min_risk = val().parse().unwrap_or(0),
             _ => usage(),
         }
     }
@@ -404,12 +435,133 @@ fn run_pcap(a: &mut Args) -> io::Result<usize> {
     Ok(n)
 }
 
+/// UAS Pro: multi-receiver fusion, spoofing / cloning detection and FAA
+/// airspace checks on the server, forwarded to TAK as risk-typed CoT.
+#[cfg(feature = "pro")]
+mod pro {
+    use super::Args;
+    use std::io;
+
+    const BASE: &str = "https://uas.tensorust.com";
+
+    fn key() -> io::Result<String> {
+        std::env::var("TUAS_KEY").map_err(|_| {
+            io::Error::new(
+                io::ErrorKind::Other,
+                "set TUAS_KEY to a UAS Pro API key (https://uas.tensorust.com/#pricing)",
+            )
+        })
+    }
+
+    fn base() -> String {
+        std::env::var("TUAS_BASE").unwrap_or_else(|_| BASE.to_string())
+    }
+
+    fn body(r: Result<ureq::Response, ureq::Error>) -> io::Result<serde_json::Value> {
+        let r = match r {
+            Ok(r) => r,
+            Err(ureq::Error::Status(s, r)) => {
+                return Err(io::Error::new(
+                    io::ErrorKind::Other,
+                    format!("UAS Pro HTTP {s}: {}", r.into_string().unwrap_or_default()),
+                ))
+            }
+            Err(e) => return Err(io::Error::new(io::ErrorKind::Other, e.to_string())),
+        };
+        let s = r.into_string()?;
+        serde_json::from_str(&s).map_err(|e| io::Error::new(io::ErrorKind::Other, e))
+    }
+
+    pub fn run_capture(a: &mut Args) -> io::Result<usize> {
+        let bytes = std::fs::read(&a.input)?;
+        let mut url = format!(
+            "{}/api/v1/rid/analyze?include=cot&receiver={}",
+            base(),
+            a.pro_receiver.as_deref().unwrap_or("rx1")
+        );
+        if let (Some(lat), Some(lon)) = (a.pro_lat, a.pro_lon) {
+            url.push_str(&format!("&lat={lat}&lon={lon}"));
+        }
+        let j = body(
+            ureq::post(&url)
+                .set("Authorization", &format!("Bearer {}", key()?))
+                .set("Content-Type", "application/octet-stream")
+                .send_bytes(&bytes),
+        )?;
+        eprintln!("uas2cot: UAS Pro {}", j["summary"]);
+        let mut n = 0;
+        for x in j["cot"].as_array().into_iter().flatten() {
+            if let Some(xml) = x.as_str() {
+                a.sink.send_xml(xml)?;
+                n += 1;
+            }
+        }
+        Ok(n)
+    }
+
+    pub fn run_feed(a: &mut Args) -> io::Result<usize> {
+        let every: u64 = a.input.parse().map_err(|_| {
+            io::Error::new(io::ErrorKind::Other, "pro-feed <seconds>: 0 polls once")
+        })?;
+        let key = key()?;
+        let mut since = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_millis() as u64)
+            .unwrap_or(0)
+            .saturating_sub(10 * 60_000);
+        let mut n = 0;
+        loop {
+            let url = format!(
+                "{}/api/v1/feed/cot?since={since}&min_risk={}&stale_s={}",
+                base(),
+                a.pro_min_risk,
+                (every * 3).max(60)
+            );
+            let j = body(
+                ureq::get(&url)
+                    .set("Authorization", &format!("Bearer {key}"))
+                    .call(),
+            )?;
+            for x in j["events"].as_array().into_iter().flatten() {
+                if let Some(xml) = x.as_str() {
+                    a.sink.send_xml(xml)?;
+                    n += 1;
+                }
+            }
+            if let Some(now) = j["now"].as_u64() {
+                since = now;
+            }
+            if every == 0 {
+                return Ok(n);
+            }
+            std::thread::sleep(std::time::Duration::from_secs(every));
+        }
+    }
+}
+
+#[cfg(not(feature = "pro"))]
+mod pro {
+    use super::Args;
+    use std::io;
+    pub fn run_capture(_: &mut Args) -> io::Result<usize> {
+        Err(io::Error::new(
+            io::ErrorKind::Other,
+            "built without UAS Pro; cargo install uas-cot --features pro",
+        ))
+    }
+    pub fn run_feed(a: &mut Args) -> io::Result<usize> {
+        run_capture(a)
+    }
+}
+
 fn main() {
     let r = parse_args().and_then(|mut a| match a.mode.as_str() {
         "klv" => run_klv(&mut a),
         "tlog" => run_tlog(&mut a),
         "pcap" => run_pcap(&mut a),
         "mavlink-udp" => run_mavlink_udp(&mut a),
+        "pro" => pro::run_capture(&mut a),
+        "pro-feed" => pro::run_feed(&mut a),
         _ => usage(),
     });
     match r {

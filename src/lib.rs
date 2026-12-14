@@ -35,7 +35,9 @@
 //! track against live FAA airspace and TFRs, and returns CoT events typed by
 //! risk (`a-h-A-M-H-Q` for high risk), plus stored flights you can replay into
 //! TAK later. The `pro` feature of the `remoteid` crate is its Rust client;
-//! plans at <https://uas.tensorust.com/#pricing>.
+//! plans at <https://uas.tensorust.com/#pricing>. With the `pro` feature,
+//! `uas2cot pro` and `uas2cot pro-feed` forward those events into TAK Server
+//! or the SA multicast group.
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 

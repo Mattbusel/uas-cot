@@ -246,6 +246,12 @@ impl TlsSender {
         self.stream.flush()
     }
 
+    /// Sends one CoT XML document made elsewhere and flushes it.
+    pub fn send_xml(&mut self, xml: &str) -> io::Result<()> {
+        self.stream.write_all(xml.as_bytes())?;
+        self.stream.flush()
+    }
+
     /// The TLS stream, for reading what the server sends back (TAK Server
     /// streams other clients' events to a connected client).
     pub fn stream_mut(&mut self) -> &mut StreamOwned<ClientConnection, TcpStream> {
